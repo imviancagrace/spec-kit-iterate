@@ -1,0 +1,33 @@
+schema_version: "1.0"
+
+extension:
+  id: "iterate"
+  name: "Iterate"
+  version: "1.0.0"
+  description: "Iterate on spec documents with change requests and sync documentation drift back to specs"
+  author: "Vianca Martinez"
+  repository: "https://github.com/imviancagrace/spec-kit-iterate"
+  license: "MIT"
+
+requires:
+  speckit_version: ">=0.1.0"
+  commands:
+    - "speckit.tasks"
+    - "speckit.analyze"
+    - "speckit.implement"
+
+provides:
+  commands:
+    - name: "speckit.iterate.apply"
+      file: "commands/apply.md"
+      description: "Apply a change request to spec documents — update requirements, tasks, and plans in place"
+
+    - name: "speckit.iterate.sync"
+      file: "commands/sync.md"
+      description: "Detect drift between code and spec docs and update documentation to match reality"
+
+tags:
+  - "iteration"
+  - "sync"
+  - "change-management"
+  - "spec-maintenance"
