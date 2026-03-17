@@ -1,25 +1,41 @@
 # spec-kit-iterate
 
-A [Spec Kit](https://github.com/github/spec-kit) extension for iterating on spec documents and syncing documentation drift. Apply change requests to your specs in place, and reconcile adhoc code changes back into your documentation.
+A [Spec Kit](https://github.com/github/spec-kit) extension for iterating on spec documents mid-implementation. Define what you want to change, review the plan, apply it to all your spec docs, and go straight back to building.
 
 ## What it does
 
-This extension adds two commands:
+Spec Kit's core workflow (`specify → plan → tasks → implement`) doesn't have a built-in way to refine scope once implementation has started. This extension fills that gap with a two-phase **define → apply** workflow that updates all the spec artifacts `speckit.implement` relies on.
 
 | Command | Description |
 |---------|-------------|
-| `/speckit.iterate.apply` | Apply a change request to spec documents — update requirements, tasks, plans, and data models in place while maintaining cross-artifact consistency |
-| `/speckit.iterate.sync` | Detect drift between code and spec docs and update documentation to match reality |
+| `/speckit.iterate.define` | Analyze a change request against current spec state and implementation progress, then write a reviewable iteration plan |
+| `/speckit.iterate.apply` | Apply the pending iteration to all spec documents — then hand off to `speckit.implement` |
 
-The workflow is:
+## Workflow
 
-1. **Iterate on specs** with `/speckit.iterate.apply Add a Reports tab` — classifies the change scope, presents an impact summary, and updates all affected artifacts in dependency order
-2. **Sync after adhoc changes** with `/speckit.iterate.sync` — detects code changes via git diff, marks completed tasks, and adds undocumented additions to specs
+```
+/speckit.iterate.define Add a Reports tab
+   ↓  analyzes specs + implementation progress
+   ↓  writes pending-iteration.md for review
+
+(optional: edit pending-iteration.md by hand)
+
+/speckit.iterate.apply
+   ↓  updates spec.md, plan.md, tasks.md, etc.
+   ↓  marks completed tasks from git
+   ↓  adds iteration log entry
+   ↓  deletes pending-iteration.md
+
+/speckit.implement
+   ↓  continues implementation with updated docs
+```
+
+The key insight: after `apply`, you skip `/speckit.plan` and `/speckit.tasks` entirely — `apply` already updated those artifacts to reflect the iteration.
 
 ## Requirements
 
 - [Spec Kit](https://github.com/github/spec-kit) >= 0.1.0
-- Core commands: `speckit.tasks`, `speckit.analyze`, `speckit.implement`
+- Core commands: `speckit.analyze`, `speckit.implement`
 
 ## Installation
 
@@ -32,7 +48,7 @@ specify extension add iterate
 Or install from the repository directly:
 
 ```bash
-specify extension add iterate --from https://github.com/imviancagrace/spec-kit-iterate/archive/refs/tags/v1.0.0.zip
+specify extension add iterate --from https://github.com/imviancagrace/spec-kit-iterate/archive/refs/tags/v2.0.0.zip
 ```
 
 ### From a local clone
@@ -49,44 +65,40 @@ After installation, verify:
 specify extension list
 
 # Should show:
-#  ✓ Iterate (v1.0.0)
-#     Iterate on spec documents with change requests and sync documentation drift back to specs
+#  ✓ Iterate (v2.0.0)
+#     Iterate on spec documents with a two-phase define-and-apply workflow
 #     Commands: 2 | Hooks: 0 | Status: Enabled
 ```
 
 ## Usage
 
-### Iterating on spec documents
+### Defining an iteration
 
 ```
-/speckit.iterate.apply Remove the TPA Support card from the redesign
+/speckit.iterate.define Remove the TPA Support card from the redesign
 ```
 
 The command will:
+- Load all spec artifacts and check implementation progress (task states + git diffs)
 - Classify the change scope (feature-wide, phase-level, task-level, subtraction, or pivot)
-- Present an impact summary with risk checks (completed tasks, scope boundaries, dependencies)
-- Wait for your confirmation before making any edits
+- Present an impact summary with risk checks
+- Write `pending-iteration.md` to your feature directory for review
+
+You can edit `pending-iteration.md` by hand before applying — it's structured markdown.
+
+### Applying an iteration
+
+```
+/speckit.iterate.apply
+```
+
+No arguments needed — the command reads from `pending-iteration.md`. It will:
 - Update artifacts in dependency order: spec.md → data-model.md → plan.md → tasks.md → quickstart.md → research.md
+- Mark tasks as complete when confirmed by git evidence
+- Add an iteration log entry to spec.md
 - Run a cross-artifact consistency validation
-- Suggest next steps (`/speckit.analyze`, `/speckit.iterate.sync`, `/speckit.tasks`)
-
-### Syncing documentation with code changes
-
-```
-/speckit.iterate.sync
-```
-
-With no arguments, the command auto-detects changes via git diff. You can also describe what changed:
-
-```
-/speckit.iterate.sync I added a loading spinner to the Agency tab
-```
-
-The command will:
-- Detect drift between code and documentation (task completions, deviations, undocumented additions/removals)
-- Present a sync plan for your approval
-- Update spec docs to match reality
-- Add a sync log entry to spec.md for audit history
+- Delete `pending-iteration.md` after success
+- Hand off to `/speckit.implement` so you can continue building
 
 ## License
 
